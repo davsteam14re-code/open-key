@@ -1,0 +1,20 @@
+[
+  {
+    "id": "exemplo-1",
+    "title": "Neon Drift",
+    "genre": "Corrida",
+    "price": 59.9,
+    "stock": 12,
+    "description": "Exemplo de jogo do catálogo. Copie este arquivo para catalog.json para carregar dados de demonstração.",
+    "color": "#29b6d8"
+  },
+  {
+    "id": "exemplo-2",
+    "title": "Elden Realm",
+    "genre": "RPG",
+    "price": 149.9,
+    "stock": 5,
+    "description": "Outro exemplo. O app também cria o catálogo de demonstração sozinho no primeiro uso.",
+    "color": "#8b5cf6"
+  }
+]

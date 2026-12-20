@@ -1,0 +1,9 @@
+# byte-compiled
+__pycache__/
+*.pyc
+
+# dados locais do catálogo (não versionar estoque real de keys)
+catalog.json
+
+# imagens brutas geradas/baixadas
+covers/raw/
