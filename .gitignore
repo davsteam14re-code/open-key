@@ -2,6 +2,11 @@
 __pycache__/
 *.pyc
 
+# build do executável
+build/
+dist/
+*.spec
+
 # dados locais do catálogo (não versionar estoque real de keys)
 catalog.json
 

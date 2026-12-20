@@ -1,4 +1,4 @@
-"""KeyVault - catálogo desktop de keys de jogos.
+"""Open Key - catálogo desktop de keys de jogos.
 
 Visual claro e leve ("glass"), com botões circulares desenhados em Canvas.
 Python + Tkinter, sem dependências externas.
@@ -6,15 +6,25 @@ Python + Tkinter, sem dependências externas.
 
 import json
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
-APP_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    # empacotado (PyInstaller): dados ficam ao lado do exe,
+    # recursos (capas, scripts) ficam na pasta temporária do bundle
+    APP_DIR = Path(sys.executable).resolve().parent
+    RES_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+else:
+    APP_DIR = Path(__file__).resolve().parent
+    RES_DIR = APP_DIR
+
 DATA_FILE = APP_DIR / "catalog.json"
 COVERS_DIR = APP_DIR / "covers"
-PREP_SCRIPT = APP_DIR / "tools" / "prepare_image.ps1"
+BUNDLED_COVERS = RES_DIR / "covers"
+PREP_SCRIPT = RES_DIR / "tools" / "prepare_image.ps1"
 
 FONT = "Segoe UI"
 
@@ -126,14 +136,17 @@ def load_games():
 
 def attach_images(games, save=True):
     """Liga imagens já existentes em covers/ aos jogos que ainda não têm."""
+    def has_cover(name):
+        return (COVERS_DIR / name).exists() or (BUNDLED_COVERS / name).exists()
+
     changed = False
     for g in games:
         slug = slugify(g.get("title", ""))
-        if (COVERS_DIR / f"{slug}.png").exists() and \
+        if has_cover(f"{slug}.png") and \
                 g.get("image") != f"covers/{slug}.png":
             g["image"] = f"covers/{slug}.png"
             changed = True
-        if (COVERS_DIR / f"{slug}_thumb.png").exists() and \
+        if has_cover(f"{slug}_thumb.png") and \
                 g.get("thumb") != f"covers/{slug}_thumb.png":
             g["thumb"] = f"covers/{slug}_thumb.png"
             changed = True
@@ -174,11 +187,13 @@ def prepare_image(src_path, slug):
     """Gera capa e miniatura arredondadas a partir de uma imagem."""
     if not PREP_SCRIPT.exists():
         return False
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
     try:
         result = subprocess.run(
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
              "-File", str(PREP_SCRIPT),
-             "-SourcePath", str(src_path), "-Slug", slug],
+             "-SourcePath", str(src_path), "-Slug", slug,
+             "-OutDir", str(COVERS_DIR)],
             cwd=APP_DIR, capture_output=True, text=True, timeout=60)
         return result.returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -481,11 +496,15 @@ CARD_GAP = 10
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("KeyVault - Catálogo de Keys")
+        self.title("Open Key - Catálogo de Keys")
         self.geometry("1180x760")
         self.minsize(940, 620)
         self.configure(bg=PAGE)
         self.attributes("-alpha", 0.97)
+        try:
+            self.iconbitmap(str(RES_DIR / "app.ico"))
+        except tk.TclError:
+            pass
 
         self.games = load_games()
         self.filtered = []
@@ -525,7 +544,7 @@ class App(tk.Tk):
 
         brand = tk.Frame(header, bg=PAGE)
         brand.pack(side="left")
-        tk.Label(brand, text="KeyVault", bg=PAGE, fg=TEXT,
+        tk.Label(brand, text="Open Key", bg=PAGE, fg=TEXT,
                  font=(FONT, 22, "bold")).pack(anchor="w")
         tk.Label(brand, text="Catálogo de keys de jogos", bg=PAGE, fg=MUTED,
                  font=(FONT, 9)).pack(anchor="w")
@@ -742,6 +761,8 @@ class App(tk.Tk):
         if key not in self._img_cache:
             photo = None
             full = APP_DIR / rel_path
+            if not full.exists():
+                full = RES_DIR / rel_path
             if full.exists():
                 try:
                     photo = tk.PhotoImage(file=str(full))
